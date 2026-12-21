@@ -1,16 +1,18 @@
-name: Build Wardak Daily Offline APK
+
+name: Build Wardak Daily APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Get Project Files
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -19,16 +21,33 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-            - name: Download Quran
+      - name: Find Android Project
+        id: project
+        shell: bash
         run: |
-          mkdir -p WardakAlYومي/app/src/main/assets
-          curl -fL https://raw.githubusercontent.com/nuqayah/quran-text/master/quran-uthmani.txt \
-            -o WardakAlYومي/app/src/main/assets/quran-uthmani.txt
-          test -s WardakAlYومي/app/src/main/assets/quran-uthmani.txt
+          if [ -f "./gradlew" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [ -f "./WardakAlYومي/gradlew" ]; then
+            echo "dir=WardakAlYومي" >> "$GITHUB_OUTPUT"
+          else
+            echo "ERROR: Gradle wrapper not found. Upload the Android project files first."
+            exit 1
+          fi
+
+      - name: Download Quran
+        shell: bash
+        run: |
+          PROJECT="${{ steps.project.outputs.dir }}"
+          mkdir -p "$PROJECT/app/src/main/assets"
+          curl -fL --retry 3 \
+            "https://raw.githubusercontent.com/nuqayah/quran-text/master/quran-uthmani.txt" \
+            -o "$PROJECT/app/src/main/assets/quran-uthmani.txt"
+          test -s "$PROJECT/app/src/main/assets/quran-uthmani.txt"
 
       - name: Build APK
-        working-directory: WardakAlYومي
+        shell: bash
         run: |
+          cd "${{ steps.project.outputs.dir }}"
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -36,4 +55,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Wardak-Daily-APK
-          path: WardakAlYومي/app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
+
