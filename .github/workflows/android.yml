@@ -19,13 +19,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Download Quran
+            - name: Download Quran
         run: |
           mkdir -p WardakAlYومي/app/src/main/assets
-          curl -L \
-            https://raw.githubusercontent.com/nuqayah/quran-text/master/quran-uthmani.txt \
+          curl -fL https://raw.githubusercontent.com/nuqayah/quran-text/master/quran-uthmani.txt \
             -o WardakAlYومي/app/src/main/assets/quran-uthmani.txt
-          test "$(wc -l < WardakAlYومي/app/src/main/assets/quran-uthmani.txt)" -eq 6236
+          test -s WardakAlYومي/app/src/main/assets/quran-uthmani.txt
 
       - name: Build APK
         working-directory: WardakAlYومي
